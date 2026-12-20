@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIG.WTF</title>
+<style>
+@font-face {
+  font-family: 'Union';
+  src: url('union-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --bg: #f2f0ec;
+  --fg: #0a0a0a;
+  --muted: rgba(10,10,10,0.35);
+  --border: rgba(10,10,10,0.12);
+  --f: 'Union', Arial, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--f);
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+a { color: inherit; text-decoration: none; }
+
+/* ── NAV ───────────────────────────────────────────── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 1.5rem;
+  background: var(--bg);
+}
+
+.wordmark {
+  display: flex; align-items: baseline; gap: 0.45em;
+  user-select: none; cursor: pointer;
+  font-size: 11px; letter-spacing: 0.06em;
+}
+.w-rig { color: var(--fg); }
+.w-acr {
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.btn-menu {
+  font-family: var(--f);
+  font-size: 11px; letter-spacing: 0.06em;
+  color: var(--muted); background: none; border: none;
+  cursor: pointer; padding: 0;
+}
+.btn-menu:hover { color: var(--fg); }
+
+/* ── MENU OVERLAY ──────────────────────────────────── */
+.menu {
+  display: none;
+  position: fixed; inset: 0; z-index: 90;
+  background: var(--bg);
+  padding-top: 44px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.menu.open { display: flex; }
+
+.menu-links {
+  padding: 2rem 1.5rem;
+  display: flex; flex-direction: column;
+}
+
+.menu-link {
+  font-size: clamp(22px, 5vw, 36px);
+  color: var(--muted);
+  padding: 0.65rem 0;
+  cursor: pointer;
+  transition: color 0.12s;
+}
+.menu-link:hover,
+.menu-link.on { color: var(--fg); }
+
+.menu-foot {
+  padding: 1.5rem;
+  font-size: 10px; letter-spacing: 0.06em;
+  color: var(--muted); line-height: 2;
+}
+
+/* ── MAIN ──────────────────────────────────────────── */
+main { padding-top: 44px; min-height: 100vh; }
+
+.section { display: none; }
+.section.on { display: block; }
+
+/* ── FOOTER ────────────────────────────────────────── */
+.site-footer {
+  padding: 1.5rem;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 1rem;
+  font-size: 10px; letter-spacing: 0.06em; color: var(--muted);
+}
+.sf-text {
+  display: flex; flex-direction: column; gap: 0;
+  line-height: 1.2;
+}
+.sf-text p { margin: 0; }
+.sf-cities {
+  display: flex; flex-direction: column; gap: 0;
+  align-items: flex-end;
+}
+.sf-city {
+  display: flex; align-items: baseline; gap: 0.5rem;
+  position: relative; cursor: default;
+  line-height: 1.2;
+}
+.sf-city-name {
+  font-size: 10px; letter-spacing: 0.08em; color: var(--muted);
+}
+.sf-clock {
+  font-size: 10px; letter-spacing: 0.04em; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.sf-hover {
+  display: none; position: absolute; bottom: 100%; right: 0;
+  background: var(--bg);
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  font-size: 9px; letter-spacing: 0.06em; color: var(--muted);
+  flex-direction: column; gap: 0.15rem;
+  z-index: 10;
+}
+.sf-city:hover .sf-hover { display: flex; }
+.sf-date, .sf-wx { display: block; }
+
+/* ── GRID ──────────────────────────────────────────── */
+.grid {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  padding: 1.5rem;
+}
+.grid-col {
+  flex: 1;
+  display: flex; flex-direction: column; gap: 2rem;
+  padding: 0 0.75rem;
+}
+.grid-col:first-child { padding-left: 0; }
+.grid-col:last-child  { padding-right: 0; }
+
+.card {
+  cursor: pointer;
+}
+.card:hover .card-title { color: var(--fg); }
+
+.card-thumb {
+  width: 100%;
+  aspect-ratio: 4/3;
+  background: rgba(10,10,10,0.05);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.card-thumb img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.card-thumb canvas {
+  width: 100%; height: 100%; display: block; image-rendering: pixelated;
+  opacity: 0.5;
+}
+.card-thumb .no-img {
+  position: relative; width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;
+}
+.card-thumb .no-img canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.card-thumb .no-img .sym {
+  position: relative; z-index: 1;
+  font-size: 48px; letter-spacing: 0.04em; color: rgba(10,10,10,0.75); line-height: 1; font-weight: 700;
+}
+.card-thumb .no-img .wnum {
+  position: relative; z-index: 1;
+  font-size: 9px; letter-spacing: 0.1em; color: rgba(10,10,10,0.35);
+}
+
+.card-info {
+  padding: 0.85rem 1rem 1.1rem;
+}
+.card-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 0.35rem;
+}
+.card-tag {
+  font-size: 9px; letter-spacing: 0.08em; color: var(--fg);
+}
+.card-date {
+  font-size: 9px; letter-spacing: 0.06em; color: var(--fg);
+}
+.card-title {
+  font-size: 13px; line-height: 1.35;
+  color: var(--muted);
+  transition: color 0.12s;
+}
+.card-by {
+  font-size: 9px; letter-spacing: 0.06em; color: var(--muted);
+  margin-top: 0.35rem;
+}
+
+/* ── POST VIEW ─────────────────────────────────────── */
+.post-view {
+  display: none;
+  position: fixed; inset: 0; z-index: 80;
+  background: var(--bg);
+  overflow-y: auto;
+}
+.post-view.open { display: block; }
+
+.post-nav {
+  position: sticky; top: 0;
+  height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 1.5rem;
+  background: var(--bg);
+  z-index: 10;
+}
+.post-back {
+  font-family: var(--f);
+  font-size: 11px; letter-spacing: 0.04em;
+  color: var(--muted); background: none; border: none;
+  cursor: pointer; padding: 0;
+}
+.post-back:hover { color: var(--fg); }
+.post-wnum {
+  font-size: 10px; letter-spacing: 0.08em; color: var(--muted);
+}
+
+.post-body {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 7rem;
+}
+
+.pb-tag {
+  font-size: 9px; letter-spacing: 0.1em; color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+.pb-title {
+  font-size: clamp(22px, 5vw, 40px);
+  line-height: 1.08; font-weight: 400;
+  margin-bottom: 1rem;
+}
+.pb-meta {
+  font-size: 10px; letter-spacing: 0.06em; color: var(--muted);
+  margin-bottom: 2rem;
+}
+.pb-img {
+  width: 100%; aspect-ratio: 16/9;
+  background: rgba(10,10,10,0.05);
+  margin-bottom: 2rem; overflow: hidden;
+}
+.pb-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pb-text {
+  font-size: 14px; line-height: 1.72;
+}
+.pb-text p { margin-bottom: 1.2em; }
+.pb-text h3 {
+  font-size: 9px; letter-spacing: 0.12em;
+  color: var(--muted); text-transform: uppercase;
+  margin: 2.5em 0 0.75em;
+}
+
+/* ── APPENDIX ──────────────────────────────────────── */
+.appendix-bar {
+  padding: 0 1.5rem;
+  height: 36px;
+  display: flex; align-items: center; gap: 0;
+  position: relative;
+}
+
+/* the i info trigger — sits at right end */
+.abar-info {
+  position: relative;
+  display: flex; align-items: center;
+  margin-left: auto;
+}
+.abar-info-btn {
+  font-family: var(--f);
+  font-size: 10px; letter-spacing: 0.06em;
+  color: var(--muted); background: none; border: none;
+  cursor: default; padding: 0; line-height: 1;
+  font-style: italic;
+}
+.abar-tooltip {
+  display: none;
+  position: absolute; top: calc(100% + 8px); right: 0;
+  background: var(--fg); color: var(--bg);
+  font-size: 10px; letter-spacing: 0.04em; line-height: 1.6;
+  padding: 0.6rem 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 200;
+}
+.abar-info:hover .abar-tooltip { display: block; }
+
+/* filter group — hidden, appears on hover over the whole bar */
+.abar-filters {
+  display: flex; align-items: center; gap: 1.5rem;
+}
+.abar-filters .df-btn {
+  font-family: var(--f);
+  font-size: 10px; letter-spacing: 0.06em;
+  color: var(--muted); background: none; border: none;
+  cursor: pointer; padding: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.15s;
+}
+.abar-filters .df-btn.on {
+  color: var(--fg);
+  opacity: 1 !important; pointer-events: auto !important;
+}
+.appendix-bar:hover .abar-filters .df-btn,
+.appendix-bar:focus-within .abar-filters .df-btn {
+  opacity: 1; pointer-events: auto;
+}
+.df-btn:hover { color: var(--fg); }
+
+.fbtn-name {
+  display: none;
+  margin-left: 0.25em;
+}
+.df-btn:hover .fbtn-name { display: inline; }
+
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  font-size: 9px; letter-spacing: 0.08em; font-weight: 400;
+  color: var(--muted); text-align: left;
+  padding: 0.65rem 1.5rem;
+  position: sticky; top: 44px;
+  background: var(--bg); z-index: 40;
+}
+tbody td {
+  padding: 0.75rem 1.5rem;
+  font-size: 12px; vertical-align: middle;
+}
+tbody tr:hover td { background: rgba(10,10,10,0.025); }
+
+.d-type {
+  font-size: 9px; letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.d-muted { color: var(--muted); font-size: 11px; }
+.d-dl a { font-size: 10px; letter-spacing: 0.04em; }
+.d-dl a:hover { text-decoration: underline; }
+.d-forthcoming {
+  font-size: 9px; letter-spacing: 0.06em; color: var(--muted);
+}
+
+.empty {
+  padding: 3rem 1.5rem;
+  font-size: 10px; letter-spacing: 0.06em; color: var(--muted);
+}
+
+/* ── RESPONSIVE ────────────────────────────────────── */
+@media (max-width: 600px) {
+  .grid { padding: 1rem; }
+  .grid-col:nth-child(3), .grid-col:nth-child(4) { display: none; }
+  .grid-col { padding-top: 0 !important; }
+  nav, .post-nav { padding: 0 1rem; }
+  .menu-links { padding: 1.5rem 1rem; }
+  .menu-foot { padding: 1.25rem 1rem; }
+  .post-body { padding: 2rem 1rem 5rem; }
+  thead th, tbody td { padding-left: 1rem; padding-right: 1rem; }
+  .doc-filter { padding: 0 1rem; gap: 1rem; height: auto; min-height: 36px; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .appendix-note { padding: 1rem; }
+  .site-footer { padding: 1rem; gap: 1.5rem; }
+  .sf-cities { align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="wordmark" onclick="goHome()">
+    <span class="w-rig">RIG™</span>
+    <span class="w-acr" id="acr"></span>
+  </div>
+  <button class="btn-menu" id="btn-menu" onclick="toggleMenu()">Menu</button>
+</nav>
+
+<!-- MENU -->
+<div class="menu" id="menu">
+  <div class="menu-links">
+    <div class="menu-link" onclick="show('about')" id="ml-about">Information</div>
+    <div class="menu-link" onclick="show('archive')" id="ml-archive">Archive</div>
+    <div class="menu-link" onclick="show('appendix')" id="ml-appendix">Appendix</div>
+    <div class="menu-link" onclick="show('contact')" id="ml-contact">Contact</div>
+  </div>
+  <div class="menu-foot">
+    <div id="mf-weather">—</div>
+    <div style="margin-top:0.5rem">RIG™ BETA &nbsp;·&nbsp; v0.0.1 &nbsp;·&nbsp; hello@reallyinteresting.group</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main>
+
+  <!-- ARCHIVE -->
+  <div class="section on" id="s-archive">
+    <div class="appendix-bar" id="archive-bar">
+      <div class="abar-filters">
+        <button class="df-btn on" onclick="fc('all',this)">All</button>
+        <button class="df-btn" onclick="fc('Experiment',this)"><span class="fbtn-sym">Ee</span><span class="fbtn-name">Experiments</span></button>
+        <button class="df-btn" onclick="fc('Activation',this)"><span class="fbtn-sym">Aa</span><span class="fbtn-name">Activations</span></button>
+        <button class="df-btn" onclick="fc('Study',this)"><span class="fbtn-sym">Bb</span><span class="fbtn-name">Studies</span></button>
+        <button class="df-btn" onclick="fc('Research',this)"><span class="fbtn-sym">Rr</span><span class="fbtn-name">Research</span></button>
+        <button class="df-btn" onclick="fc('Release',this)"><span class="fbtn-sym">Ww</span><span class="fbtn-name">Releases</span></button>
+        <button class="df-btn" onclick="fc('Failure',this)"><span class="fbtn-sym">Ff</span><span class="fbtn-name">Failures</span></button>
+      </div>
+      <div class="abar-info">
+        <span class="abar-info-btn">i</span>
+        <div class="abar-tooltip">Experiments, activations, studies, research,<br>releases, failures. All work by RIG™, public.</div>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="grid-empty" style="display:none">Nothing here yet.</div>
+    <footer class="site-footer">
+      <div class="sf-text">
+        <p>Really</p>
+        <p>Interesting</p>
+        <p>Group</p>
+      </div>
+      <div class="sf-cities">
+        <div class="sf-city" data-tz="Europe/Amsterdam" data-lat="52.37" data-lon="4.90" data-wmo="1">
+          <span class="sf-city-name">AMS</span>
+          <span class="sf-clock" id="clock-AMS">--:--</span>
+          <div class="sf-hover">
+            <span class="sf-date" id="date-AMS"></span>
+            <span class="sf-wx" id="wx-AMS">—</span>
+          </div>
+        </div>
+        <div class="sf-city" data-tz="Europe/London" data-lat="51.51" data-lon="-0.13" data-wmo="0">
+          <span class="sf-city-name">LDN</span>
+          <span class="sf-clock" id="clock-LDN">--:--</span>
+          <div class="sf-hover">
+            <span class="sf-date" id="date-LDN"></span>
+            <span class="sf-wx" id="wx-LDN">—</span>
+          </div>
+        </div>
+        <div class="sf-city" data-tz="America/Los_Angeles" data-lat="34.05" data-lon="-118.24" data-wmo="0">
+          <span class="sf-city-name">LA</span>
+          <span class="sf-clock" id="clock-LA">--:--</span>
+          <div class="sf-hover">
+            <span class="sf-date" id="date-LA"></span>
+            <span class="sf-wx" id="wx-LA">—</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- APPENDIX -->
+  <div class="section" id="s-appendix">
+    <div class="appendix-bar">
+      <div class="abar-filters">
+        <button class="df-btn on" onclick="df('all',this)">All</button>
+        <button class="df-btn" onclick="df('grant',this)">Grant</button>
+        <button class="df-btn" onclick="df('contract',this)">Contracts</button>
+        <button class="df-btn" onclick="df('advisor',this)">Advisors</button>
+        <button class="df-btn" onclick="df('template',this)">Templates</button>
+        <button class="df-btn" onclick="df('press',this)">Press</button>
+        <button class="df-btn" onclick="df('internal',this)">Internal</button>
+      </div>
+      <div class="abar-info">
+        <span class="abar-info-btn">i</span>
+        <div class="abar-tooltip">Contracts, proposals, templates, press statements,<br>working documents. Public — read, download, copy, print.</div>
+      </div>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Title</th><th>Type</th><th>Date</th><th>Size</th><th>Status</th>
+      </tr></thead>
+      <tbody id="doc-body"></tbody>
+    </table>
+    <div class="empty" id="doc-empty" style="display:none">Nothing here yet.</div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="section" id="s-about">
+    <div class="post-body" style="padding-top:2.5rem">
+      <div class="pb-tag">Information</div>
+      <h1 class="pb-title">Really Interesting Group™</h1>
+      <div class="pb-meta">Amsterdam · London · Los Angeles</div>
+      <div class="pb-text">
+        <p>RIG™ is an independent international ideas group organised around the pursuit of interests rather than the provision of services.</p>
+        <p>We initiate, develop and produce commercial, cooperative and cultural works for ourselves, our collaborators and our clients. Our interests determine the disciplines we engage with, the people we work with and the forms our work takes.</p>
+        <p>RIG exists to make things happen that might otherwise remain unrealised. By sharing knowledge, resources, networks and opportunities, we extend our individual and collective capacity to initiate, experiment and act.</p>
+        <p>We believe creative independence need not mean isolation, that commercial viability and radical experimentation can reinforce one another, and that we can actively determine the conditions under which we practise.</p>
+        <p>We apply our creative capabilities as much to the organisation of our practice as to the work itself.</p>
+        <p>We are interested not only in what we can make together, but in what working together makes possible.</p>
+
+        <h3>Profile</h3>
+        <p><strong>Joseph Hughes</strong> — Post-disciplinary artist and designer working across sculpture, design, publishing, film and education. Lead applicant and coordinator. Amsterdam.</p>
+        <p><strong>Alexandra Sonnemans</strong> — Architect, urban designer, researcher and curator. Practice crosses spatial work, cultural production and education. Rotterdam. <em>formidable</em></p>
+        <p><strong>Arnaud van der Gaag</strong> — Product designer spanning concept, technical development and production. Routes from independent design and intellectual property to manufacture, ownership and market. Den Haag. <em>Studio Arnaud Robert</em></p>
+        <p><strong>Ilya Schulte</strong> — Designer, art director and researcher. Uses image-making, motion and computational systems as critical tools. Remote. <em>room for speculation</em></p>
+        <p><strong>Jasper van Loenen</strong> — Artist, teacher and programmer. Exposes technological systems and publishes openly for reuse. Arnhem. <em>Studio Jasper van Loenen</em></p>
+
+        <h3>Advisors</h3>
+        <p><strong>Helen Job</strong> — Strategic thinking, futures-oriented research, facilitation and work with organisations navigating change. London.</p>
+        <p><strong>Silvio Lorusso</strong> — Research and practice examining changing conditions of creative labour, professional identity, precarity and the structures through which contemporary creative work is organised. Portugal.</p>
+
+        <h3>Pilot 2027</h3>
+        <p>RIG is currently in its first funded year, supported by the <a href="https://www.stimuleringsfonds.nl/en/grants/open-call-professionalisation-and-practice-development" style="text-decoration:underline" target="_blank" rel="noopener">Stimuleringsfonds Creatieve Industrie Open Call Professionalisation and Practice Development</a>. The 2027 trajectory tests how shared infrastructure, resources, knowledge and support might strengthen independent practices while preserving individual autonomy.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT -->
+  <div class="section" id="s-contact">
+    <div class="post-body" style="padding-top:2.5rem">
+      <div class="pb-tag">Contact</div>
+      <h1 class="pb-title">Get in touch</h1>
+      <div class="pb-meta">We read everything. We reply when we can.</div>
+      <div class="pb-text">
+        <h3>General</h3>
+        <p><a href="mailto:hello@reallyinteresting.group" style="text-decoration:underline">hello@reallyinteresting.group</a></p>
+        <h3>Press</h3>
+        <p><a href="mailto:press@reallyinteresting.group" style="text-decoration:underline">press@reallyinteresting.group</a></p>
+        <h3>Joining</h3>
+        <p>RIG grows through invitation and mutual agreement. If you think you belong here, write to us and make the case.</p>
+        <p><a href="mailto:hello@reallyinteresting.group" style="text-decoration:underline">hello@reallyinteresting.group</a></p>
+        <h3>Institutional</h3>
+        <p><a href="https://reallyinteresting.group" style="text-decoration:underline">reallyinteresting.group</a></p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- POST VIEW -->
+<div class="post-view" id="post-view">
+  <div class="post-nav">
+    <button class="post-back" onclick="closePost()">← Back</button>
+    <span class="post-wnum" id="p-wnum"></span>
+  </div>
+  <div class="post-body">
+    <div class="pb-tag" id="p-tag"></div>
+    <h1 class="pb-title" id="p-title"></h1>
+    <div class="pb-meta" id="p-meta"></div>
+    <div class="pb-img" id="p-img" style="display:none"><img id="p-img-src" src="" alt=""></div>
+    <div class="pb-text" id="p-text"></div>
+  </div>
+</div>
+
+<script>
+// ─── ACRONYM TYPEWRITER ────────────────────────────────────────────────────
+const ACRS = [
+  "Really Interesting Group",
+  "Radically Independent Guild",
+  "Research In Gestalt",
+  "Recklessly Inventive Group",
+  "Rarely Institutional Gathering",
+  "Reluctantly Incorporated Group",
+  "Roughly In Gear",
+  "Rigorous Informal Gathering",
+  "Restless Inquiry Group",
+  "Rather Interesting Gesture",
+  "Rapidly Inflatable Geometries",
+  "Rest In Productivity",
+  "Reasonably Inexplicable Gesture",
+  "Ridiculously Itinerant Group",
+  "Radical Infrastructure Gathering",
+  "Remotely Interested, Generally",
+  "Rogue Instinct Group",
+  "Runs In Gangs",
+  "Ritually Inconclusive Gesture",
+  "Rarely Invited Guests",
+  "Ruinously Independent Gatherers",
+  "Recklessly Inflated Guarantees",
+  "Render It Gone",
+  "Refuse If Genuine",
+  "Rotating Irregular Geometry",
+  "Responsive In Grief",
+  "Rejects Institutional Grammar",
+  "Rewrites Its Guidelines",
+  "Roaming Intellectual Guerrillas",
+  "Resistance Is Generative",
+  "Reasonably Irresponsible Group",
+  "Remains In Gestalt",
+  "Running Into Glass",
+  "Rarely In Gear",
+  "Ruminates Indefinitely, Generally",
+  "Refuses Individual Glory",
+  "Radically Incompetent, Generally",
+  "Returns Irregular Goods",
+  "Relentlessly Inquisitive Guild",
+  "Roughly Improvised Governance",
+  "Reluctant Institutional Gesture",
+  "Really Into Ghosts",
+  "Reorganises Its Grievances",
+  "Routinely Interrupts Gravity",
+  "Resists Its Genre",
+  "Reclaims Idle Ground",
+  "Rejects Inherited Guidelines",
+  "Rather Into Gaps",
+  "Renders Invisible Geometry",
+  "Remains Irrationally Generous",
+  "Rewires Internal Grammar",
+  "Runs Into Generosity",
+  "Realigns Incoming Garbage",
+  "Reinvents Its Gaps",
+  "Regrets Interesting Guarantees",
+  "Rotates Its Grievances",
+  "Really Isn't Giving",
+  "Ridiculously Into Gradients",
+  "Reverses Its Gravity",
+  "Refracts Incoming Gestures",
+];
+
+const acrEl = document.getElementById('acr');
+let acrIndex = -1;
+let typeTimer = null;
+
+function pickNext() {
+  let i;
+  do { i = Math.floor(Math.random() * ACRS.length); } while (i === acrIndex);
+  acrIndex = i;
+  return ACRS[i];
+}
+
+function typeOut(text) {
+  if (typeTimer) clearInterval(typeTimer);
+  acrEl.textContent = '';
+  let i = 0;
+  // ease: faster in middle, slower at start/end
+  function step() {
+    if (i > text.length) { clearInterval(typeTimer); typeTimer = null; return; }
+    acrEl.textContent = text.slice(0, i);
+    i++;
+    // variable speed — slow start, fast middle, slow end
+    clearInterval(typeTimer);
+    const progress = i / text.length;
+    const ease = 0.5 - 0.5 * Math.cos(Math.PI * progress); // 0→1 smooth
+    const delay = 20 + (1 - ease) * 60; // 20ms fast, 80ms slow
+    typeTimer = setTimeout(step, delay);
+  }
+  step();
+}
+
+function rotateAcr() {
+  typeOut(pickNext());
+}
+
+// First one after short delay, then every 5s
+setTimeout(() => {
+  rotateAcr();
+  setInterval(rotateAcr, 5000);
+}, 600);
+
+// ─── POSTS ─────────────────────────────────────────────────────────────────
+const POSTS = [
+  {
+    id: 1, num: "0001",
+    sym: "Ee", tag: "Experiment",
+    title: "RIG™ BETA — the organisation as work in progress",
+    date: "Dec 2026", by: "Collective", img: null,
+    text: `<p>Placeholder. Work No. 0001. Replace with real content when ready.</p>
+<p>RIG™ BETA is the name we give the current state of the organisation: not unfinished, but openly in progress. The organisation itself is the first experiment.</p>
+<h3>Notes</h3>
+<p>All entries are numbered sequentially regardless of type. Numbers are permanent — they don't get reassigned if something is removed.</p>`
+  },
+  {
+    id: 2, num: "0002",
+    sym: "Bb", tag: "Study",
+    title: "CD-RIG — pressing organisational decisions onto physical media",
+    date: "Dec 2026", by: "Collective", img: null,
+    text: `<p>Placeholder. What if every significant organisational decision was pressed onto a CD-R and distributed? The meeting as release.</p>`
+  },
+  {
+    id: 3, num: "0003",
+    sym: "Rr", tag: "Research",
+    title: "Cooperative models in independent creative practice — initial notes",
+    date: "Dec 2026", by: "Collective", img: null,
+    text: `<p>Placeholder. Notes toward a survey of cooperative structures in creative industries. What exists, what works, what doesn't, what we're borrowing.</p>`
+  },
+  {
+    id: 4, num: "0004",
+    sym: "Ee", tag: "Experiment",
+    title: "White Globe — an existing geographical object painted entirely white",
+    date: "Dec 2026", by: "Collective", img: null,
+    text: `<p>Placeholder. A second-hand globe painted entirely white. The world without its labels. After Margiela, after Provo. As object: a white sphere on a stand. As gesture: erasure.</p>`
+  },
+  {
+    id: 5, num: "0005",
+    sym: "Bb", tag: "Study",
+    title: "Rest in Productivity — grave-related office furniture",
+    date: "Dec 2026", by: "Collective", img: null,
+    text: `<p>Placeholder. Output without producer. The desk as coffin. Work that outlasts whoever made it.</p>`
+  },
+  {
+    id: 6, num: "0006",
+    sym: "Aa", tag: "Activation",
+    title: "Rapid Inflatable Geometries — temporary spatial intervention",
+    date: "Dec 2026", by: "Collective", img: null,
+    text: `<p>Placeholder. Inflatable structures as portable, deployable, impermanent space-making. Set up in an afternoon. Gone by morning.</p>`
+  },
+];
+
+// ─── DOCS ──────────────────────────────────────────────────────────────────
+const DOCS = [
+  { id:1,  title:"How to RIG the System — Project Plan",                     type:"grant",     date:"Sep 2026", size:"145 KB", file:"https://drive.google.com/file/d/1RVtNp-b3TwobJe_JXyue75fWdUbsd4HU/view" },
+  { id:2,  title:"RIG — 2027 Timetable",                                     type:"grant",     date:"Sep 2026", size:"30 KB",  file:"https://drive.google.com/file/d/1oI-yaJ_54zxbmfsXz9FZ9xaZ5GvJkxzz/view" },
+  { id:3,  title:"RIG — Budget & Funding Plan",                              type:"grant",     date:"Sep 2026", size:"627 KB", file:"https://drive.google.com/file/d/1YPkmW6rTOLQ1EFLrK1SrNpxMUeCVF3Bw/view" },
+  { id:4,  title:"RIG — Collective Collaboration Agreement (all participants)", type:"contract", date:"Sep 2026", size:"493 KB", file:"https://drive.google.com/file/d/1aJScTILQFDohK4wMekrRgw9H20jdeEoD/view" },
+  { id:5,  title:"RIG — Participant CVs",                                    type:"grant",     date:"Sep 2026", size:"74 KB",  file:"https://drive.google.com/file/d/1N87NPjEweP_nGmUgABdD0UozsygvkwXh/view" },
+  { id:6,  title:"RIG — Collective Portfolio",                               type:"grant",     date:"Sep 2026", size:"1.9 MB", file:"https://drive.google.com/file/d/1JVXR9A6zw3lw-bRhWeZhLZRevcGBk2kP/view" },
+  { id:7,  title:"Advisor Declaration — Helen Job",                          type:"advisor",   date:"Sep 2026", size:"83 KB",  file:"https://drive.google.com/file/d/1yzEg_GMP_yM-4J5KyJxdLFHNhKZHfrn_/view" },
+  { id:8,  title:"Advisor Declaration — Silvio Lorusso",                     type:"advisor",   date:"Sep 2026", size:"83 KB",  file:"https://drive.google.com/file/d/1yzEg_GMP_yM-4J5KyJxdLFHNhKZHfrn_/view" },
+  { id:9,  title:"RIG™ — Project Proposal Template",                         type:"template",  date:"Dec 2026", size:"—",      file: null },
+  { id:10, title:"RIG™ — Commercial Rate Card",                              type:"internal",  date:"Dec 2026", size:"—",      file: null },
+  { id:11, title:"RIG™ — Press Statement No. 01",                            type:"press",     date:"Dec 2026", size:"—",      file: null },
+  { id:12, title:"How to RIG the System — Handbook v0.1",                    type:"internal",  date:"Dec 2026", size:"—",      file: null },
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let curDoc = 'all';
+let curTag = 'all';
+
+// ─── NAV ───────────────────────────────────────────────────────────────────
+function goHome() {
+  closeMenu();
+  closePost();
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('on'));
+  document.getElementById('s-archive').classList.add('on');
+  document.querySelectorAll('.menu-link').forEach(el => el.classList.remove('on'));
+  document.getElementById('ml-archive').classList.add('on');
+}
+
+function toggleMenu() {
+  const m = document.getElementById('menu');
+  const b = document.getElementById('btn-menu');
+  const isOpen = m.classList.toggle('open');
+  b.textContent = isOpen ? 'Close' : 'Menu';
+}
+
+function closeMenu() {
+  document.getElementById('menu').classList.remove('open');
+  document.getElementById('btn-menu').textContent = 'Menu';
+}
+
+function show(name) {
+  closeMenu();
+  document.querySelectorAll('.menu-link').forEach(el => el.classList.remove('on'));
+  const ml = document.getElementById('ml-' + name);
+  if (ml) ml.classList.add('on');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('on'));
+  document.getElementById('s-' + name).classList.add('on');
+}
+
+// ─── GRID ──────────────────────────────────────────────────────────────────
+function fc(tag, btn) {
+  curTag = tag;
+  document.querySelectorAll('#archive-bar .df-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderGrid();
+}
+
+// ─── PIXEL MOSAIC ───────────────────────────────────────────────────────────
+const PIX_PAL = [
+  '#e63946','#f4a261','#e9c46a','#2a9d8f','#457b9d',
+  '#a8dadc','#8ecae6','#b5838d','#6d6875','#c77dff',
+  '#52b788','#f77f00','#4cc9f0','#d62828','#3a86ff',
+  '#ffd166',
+];
+
+function seededRand(seed) {
+  // simple LCG
+  let s = seed;
+  return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
+}
+
+function drawMosaic(canvas, seed) {
+  const COLS = 4, ROWS = 3;
+  canvas.width = COLS; canvas.height = ROWS;
+  const ctx = canvas.getContext('2d');
+  const rnd = seededRand(seed);
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const v = Math.floor(rnd() * 60 + 180); // light grey range
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('grid-empty');
+  const list = curTag === 'all' ? POSTS : POSTS.filter(p => p.tag === curTag);
+  if (!list.length) { grid.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  // Split into 4 offset columns
+  const NUM_COLS = 4;
+  const cols = Array.from({length: NUM_COLS}, () => []);
+  list.forEach((p, i) => cols[i % NUM_COLS].push(p));
+  const offsets = [0, 56, 112, 28];
+
+  grid.innerHTML = cols.map((col, ci) => `
+    <div class="grid-col" style="padding-top:${offsets[ci]}px">
+      ${col.map(p => `
+        <div class="card" onclick="openPost(${p.id})">
+          <div class="card-thumb">
+            ${p.img
+              ? `<img src="${p.img}" alt="">`
+              : `<span class="no-img"><canvas data-seed="${p.id * 7 + p.num * 13 + ci * 5}"></canvas><span class="sym">${p.sym}</span><span class="wnum">Work No. ${p.num}</span></span>`}
+          </div>
+          <div class="card-info">
+            <div class="card-row">
+              <span class="card-tag">${p.tag}</span>
+              <span class="card-date">${p.date}</span>
+            </div>
+            <div class="card-title">${p.title}</div>
+            <div class="card-by">${p.by}</div>
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+
+  grid.querySelectorAll('canvas[data-seed]').forEach(c => {
+    drawMosaic(c, +c.dataset.seed);
+    c.style.opacity = '0.5';
+  });
+}
+
+// ─── POST ───────────────────────────────────────────────────────────────────
+function openPost(id) {
+  const p = POSTS.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('p-wnum').textContent = 'Work No. ' + p.num;
+  document.getElementById('p-tag').textContent = p.tag;
+  document.getElementById('p-title').textContent = p.title;
+  document.getElementById('p-meta').textContent = p.by + ' · ' + p.date;
+  document.getElementById('p-text').innerHTML = p.text;
+  const imgWrap = document.getElementById('p-img');
+  if (p.img) { document.getElementById('p-img-src').src = p.img; imgWrap.style.display = 'block'; }
+  else imgWrap.style.display = 'none';
+  const pv = document.getElementById('post-view');
+  pv.classList.add('open'); pv.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+
+function closePost() {
+  document.getElementById('post-view').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ─── APPENDIX ───────────────────────────────────────────────────────────────
+function df(type, btn) {
+  curDoc = type;
+  document.querySelectorAll('.df-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderDocs();
+}
+
+function renderDocs() {
+  const tbody = document.getElementById('doc-body');
+  const empty = document.getElementById('doc-empty');
+  const list = curDoc === 'all' ? DOCS : DOCS.filter(d => d.type === curDoc);
+  if (!list.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = list.map(d => `
+    <tr>
+      <td>${d.title}</td>
+      <td><span class="d-type">${d.type}</span></td>
+      <td class="d-muted">${d.date}</td>
+      <td class="d-muted">${d.size}</td>
+      <td class="d-dl">
+        ${d.file
+          ? `<a href="${d.file}" target="_blank" rel="noopener">↓ View</a>`
+          : `<span class="d-forthcoming">Forthcoming</span>`}
+      </td>
+    </tr>`).join('');
+}
+
+// ─── KEYBOARD ───────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closePost();
+    closeMenu();
+  }
+});
+
+// ─── CLOCKS + WEATHER ───────────────────────────────────────────────────────
+const WMO = {
+  0:'Clear',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',
+  45:'Fog',48:'Icy fog',
+  51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',
+  61:'Light rain',63:'Rain',65:'Heavy rain',
+  71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',
+  80:'Light showers',81:'Showers',82:'Heavy showers',
+  85:'Snow showers',86:'Heavy snow showers',
+  95:'Thunderstorm',96:'Thunderstorm + hail',99:'Thunderstorm + heavy hail',
+};
+
+const CITIES = [
+  { id:'AMS', tz:'Europe/Amsterdam',  lat:52.37,  lon:4.90   },
+  { id:'LDN', tz:'Europe/London',     lat:51.51,  lon:-0.13  },
+  { id:'LA',  tz:'America/Los_Angeles', lat:34.05, lon:-118.24 },
+];
+
+function tickClocks() {
+  const now = new Date();
+  CITIES.forEach(({id, tz}) => {
+    const t = now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', timeZone: tz});
+    const el = document.getElementById('clock-' + id);
+    if (el) el.textContent = t;
+    const de = document.getElementById('date-' + id);
+    if (de) de.textContent = now.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short', timeZone: tz});
+  });
+}
+tickClocks();
+setInterval(tickClocks, 10000);
+
+async function fetchCityWeather({id, lat, lon, tz}) {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weathercode,windspeed_10m&wind_speed_unit=ms&timezone=${tz}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    const c = d.current;
+    const desc = WMO[c.weathercode] || '—';
+    const temp = Math.round(c.temperature_2m);
+    const wind = Math.round(c.windspeed_10m);
+    const el = document.getElementById('wx-' + id);
+    if (el) el.textContent = `${desc} · ${temp}°C · ${wind} m/s`;
+  } catch(e) {}
+}
+CITIES.forEach(fetchCityWeather);
+
+// Menu footer — just AMS time + date for now
+function updateMenuFoot() {
+  const now = new Date();
+  const t = now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', timeZone:'Europe/Amsterdam'});
+  const de = now.toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric', timeZone:'Europe/Amsterdam'});
+  const el = document.getElementById('mf-weather');
+  if (el) el.textContent = `Amsterdam · ${de} · ${t}`;
+}
+updateMenuFoot();
+setInterval(updateMenuFoot, 10000);
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+renderGrid();
+renderDocs();
+</script>
+</body>
+</html>
