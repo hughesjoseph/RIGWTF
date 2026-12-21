@@ -248,6 +248,17 @@ main { padding-top: 44px; min-height: 100vh; }
   padding: 3rem 1.5rem 7rem;
 }
 
+.post-foot {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-top: 4rem;
+}
+.post-foot button {
+  background: none; border: none; cursor: pointer; padding: 0;
+  font-family: inherit; font-size: 11px; letter-spacing: 0.06em;
+  color: var(--muted); transition: color 0.12s;
+}
+.post-foot button:hover { color: var(--fg); }
+
 .pb-tag {
   font-size: 9px; letter-spacing: 0.1em; color: var(--muted);
   margin-bottom: 0.5rem;
@@ -575,6 +586,10 @@ tbody tr:hover td { background: rgba(10,10,10,0.025); }
     <div class="pb-meta" id="p-meta"></div>
     <div class="pb-img" id="p-img" style="display:none"><img id="p-img-src" src="" alt=""></div>
     <div class="pb-text" id="p-text"></div>
+    <div class="post-foot">
+      <button onclick="closePost()">← Back</button>
+      <button onclick="nextPost()">Next →</button>
+    </div>
   </div>
 </div>
 
@@ -858,9 +873,11 @@ function renderGrid() {
 }
 
 // ─── POST ───────────────────────────────────────────────────────────────────
+let curPostId = null;
 function openPost(id) {
   const p = POSTS.find(x => x.id === id);
   if (!p) return;
+  curPostId = id;
   document.getElementById('p-wnum').textContent = 'Work No. ' + p.num;
   document.getElementById('p-tag').textContent = p.tag;
   document.getElementById('p-title').textContent = p.title;
@@ -873,6 +890,19 @@ function openPost(id) {
   pv.classList.add('open'); pv.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 }
+
+function nextPost() {
+  const list = curTag === 'all' ? POSTS : POSTS.filter(p => p.tag === curTag);
+  if (!list.length) return;
+  const i = list.findIndex(x => x.id === curPostId);
+  openPost(list[(i + 1) % list.length].id);
+}
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('post-view').classList.contains('open')) return;
+  if (e.key === 'ArrowRight') nextPost();
+  if (e.key === 'ArrowLeft' || e.key === 'Escape') closePost();
+});
 
 function closePost() {
   document.getElementById('post-view').classList.remove('open');
