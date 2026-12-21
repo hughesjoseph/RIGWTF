@@ -95,13 +95,14 @@ nav {
 }
 
 /* ── MAIN ──────────────────────────────────────────── */
-main { padding-top: 44px; min-height: 100vh; }
+main { padding-top: 44px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 
 .section { display: none; }
-.section.on { display: block; }
+.section.on { display: flex; flex-direction: column; flex: 1; }
 
 /* ── FOOTER ────────────────────────────────────────── */
 .site-footer {
+  margin-top: auto;
   padding: 1.5rem;
   display: flex; align-items: flex-end; justify-content: space-between;
   flex-wrap: wrap; gap: 1rem;
